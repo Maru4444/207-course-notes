@@ -11,7 +11,7 @@ import java.util.Locale;
  * {@code OrderSummaryTest} must <strong>still pass</strong>. That is the whole
  * point of refactoring: behaviour is preserved, design improves.
  *
- * <p>Refactorings to apply (see the {@code // TODO} markers in the body):
+ * <p>Refactorings to apply:
  *
  * <ul>
  *   <li><em>Extract Method</em> (13.2) — the report-building block at the end is
@@ -43,6 +43,35 @@ import java.util.Locale;
  */
 public class OrderSummary {
 
+  private static final double TAX_RATE = 0.13;
+  private static final double DISCOUNT_THRESHOLD = 200.0;
+  private static final double DISCOUNT_RATE = 0.10;
+  private static final double PREMIUM_ITEM_THRESHOLD = 100.0;
+
+  private OrderSummary() {
+    // Prevent instantiation of this utility class.
+  }
+
+  /**
+   * Holds the calculated values needed to build the order report.
+   */
+  private static class OrderTotals {
+    private final int premiumCount;
+    private final double subtotal;
+    private final double discount;
+    private final double tax;
+    private final double total;
+
+    private OrderTotals(
+            int premiumCount, double subtotal, double discount, double tax, double total) {
+      this.premiumCount = premiumCount;
+      this.subtotal = subtotal;
+      this.discount = discount;
+      this.tax = tax;
+      this.total = total;
+    }
+  }
+
   /**
    * Builds a human-readable, multi-line summary of an order.
    *
@@ -56,45 +85,104 @@ public class OrderSummary {
    * @return the formatted summary, with lines separated by {@code \n}
    */
   public static String summarize(String customer, String[] itemNames, double[] itemPrices) {
-    // TODO (Slide Statements, 13.6): these three declarations are a long way from
-    //      the code that first uses them. Slide each one down to its first use.
-    double subtotal = 0.0;
-    int premiumCount = 0;
-    double discount = 0.0;
+    double subtotal = calculateSubtotal(itemPrices);
+    int premiumCount = countPremiumItems(itemPrices);
 
-    // TODO (Split Loop, 13.5): this single loop does two unrelated jobs —
-    //      accumulating the subtotal and counting premium items. Split it into
-    //      two loops, then consider Extract Method (13.2) on each one.
+    double discount = 0.0;
+    if (subtotal > DISCOUNT_THRESHOLD) {
+      discount = subtotal * DISCOUNT_RATE;
+    }
+
+    double taxable = subtotal - discount;
+    double tax = taxable * TAX_RATE;
+    double total = taxable + tax;
+
+    OrderTotals orderTotals =
+            new OrderTotals(premiumCount, subtotal, discount, tax, total);
+
+    return buildReport(customer, itemNames, itemPrices, orderTotals);
+  }
+
+  /**
+   * Calculates the subtotal of all item prices.
+   *
+   * @param itemPrices the prices of the items
+   * @return the subtotal
+   */
+  private static double calculateSubtotal(double[] itemPrices) {
+    double subtotal = 0.0;
+
     for (int i = 0; i < itemPrices.length; i++) {
       subtotal += itemPrices[i];
-      if (itemPrices[i] >= 100.0) {
+    }
+
+    return subtotal;
+  }
+
+  /**
+   * Counts the number of premium items.
+   *
+   * @param itemPrices the prices of the items
+   * @return the number of premium items
+   */
+  private static int countPremiumItems(double[] itemPrices) {
+    int premiumCount = 0;
+
+    for (int i = 0; i < itemPrices.length; i++) {
+      if (itemPrices[i] >= PREMIUM_ITEM_THRESHOLD) {
         premiumCount++;
       }
     }
 
-    // TODO: replace the magic numbers below with named constants.
-    if (subtotal > 200.0) {
-      discount = subtotal * 0.10;
-    }
-    double taxable = subtotal - discount;
-    double tax = taxable * 0.13;
-    double total = taxable + tax;
+    return premiumCount;
+  }
 
-    // TODO (Extract Method, 13.2): everything from here down is one job —
-    //      formatting the report. Pull it out into its own well-named method
-    //      (and the per-item line into a second one).
+  /**
+   * Formats one item and its price as a report line.
+   *
+   * @param itemName the item's name
+   * @param itemPrice the item's price
+   * @return the formatted item line
+   */
+  private static String formatItemLine(String itemName, double itemPrice) {
+    return String.format(Locale.US, "%s: $%.2f", itemName, itemPrice) + "\n";
+  }
+
+  /**
+   * Builds the complete order summary report.
+   *
+   * @param customer the customer's name
+   * @param itemNames the names of the items
+   * @param itemPrices the prices of the items
+   * @param orderTotals the calculated order totals
+   * @return the formatted order summary
+   */
+  private static String buildReport(
+          String customer,
+          String[] itemNames,
+          double[] itemPrices,
+          OrderTotals orderTotals) {
+
     StringBuilder report = new StringBuilder();
     report.append("Order summary for ").append(customer).append("\n");
     report.append("----------------------\n");
+
     for (int i = 0; i < itemNames.length; i++) {
-      report.append(String.format(Locale.US, "%s: $%.2f\n", itemNames[i], itemPrices[i]));
+      report.append(formatItemLine(itemNames[i], itemPrices[i]));
     }
-    report.append(String.format(Locale.US, "Items: %d\n", itemNames.length));
-    report.append(String.format(Locale.US, "Premium items: %d\n", premiumCount));
-    report.append(String.format(Locale.US, "Subtotal: $%.2f\n", subtotal));
-    report.append(String.format(Locale.US, "Discount: $%.2f\n", discount));
-    report.append(String.format(Locale.US, "Tax: $%.2f\n", tax));
-    report.append(String.format(Locale.US, "Total: $%.2f", total));
+
+    report.append(String.format(Locale.US, "Items: %d", itemNames.length)).append("\n");
+    report.append(
+            String.format(Locale.US, "Premium items: %d", orderTotals.premiumCount)).append("\n");
+    report.append(
+            String.format(Locale.US, "Subtotal: $%.2f", orderTotals.subtotal)).append("\n");
+    report.append(
+            String.format(Locale.US, "Discount: $%.2f", orderTotals.discount)).append("\n");
+    report.append(
+            String.format(Locale.US, "Tax: $%.2f", orderTotals.tax)).append("\n");
+    report.append(
+            String.format(Locale.US, "Total: $%.2f", orderTotals.total));
+
     return report.toString();
   }
 }
