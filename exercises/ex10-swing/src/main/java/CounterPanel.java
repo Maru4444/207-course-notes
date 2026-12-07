@@ -20,47 +20,48 @@ import javax.swing.SwingUtilities;
  */
 public class CounterPanel extends JPanel {
 
-  private int count = 0;
-  private final JButton button = new JButton("Click me");
-  private final JLabel label = new JLabel("Count: 0");
+    private int count = 0;
+    private final JButton button = new JButton("Click me");
+    private final JLabel label = new JLabel("Count: 0");
 
-  /** Builds the panel and wires up the button. */
-  public CounterPanel() {
-    add(label);
-    add(button);
-    // TODO: add an action listener to `button` (see Chapter 4.3:
-    //       button.addActionListener(...)). When the button is clicked, its
-    //       actionPerformed should increment `count` and then call
-    //       label.setText("Count: " + count) so the label shows the new total.
-  }
+    /** Builds the panel and wires up the button. */
+    public CounterPanel() {
+        add(label);
+        add(button);
 
-  /**
-   * Returns the button, so tests (and you) can click it.
-   *
-   * @return the button
-   */
-  public JButton getButton() {
-    return button;
-  }
-
-  /**
-   * Returns the label that displays the count.
-   *
-   * @return the label
-   */
-  public JLabel getLabel() {
-    return label;
-  }
-
-  /** Shows the panel in a window so you can click the button yourself. */
-  public static void main(String[] args) {
-    SwingUtilities.invokeLater(
-        () -> {
-          JFrame frame = new JFrame("Counter");
-          frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-          frame.setContentPane(new CounterPanel());
-          frame.pack();
-          frame.setVisible(true);
+        button.addActionListener(e -> {
+            count++;
+            label.setText("Count: " + count);
         });
-  }
+    }
+
+    /**
+     * Returns the button, so tests (and you) can click it.
+     *
+     * @return the button
+     */
+    public JButton getButton() {
+        return button;
+    }
+
+    /**
+     * Returns the label that displays the count.
+     *
+     * @return the label
+     */
+    public JLabel getLabel() {
+        return label;
+    }
+
+    /** Shows the panel in a window so you can click the button yourself. */
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(
+                () -> {
+                    JFrame frame = new JFrame("Counter");
+                    frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+                    frame.setContentPane(new CounterPanel());
+                    frame.pack();
+                    frame.setVisible(true);
+                });
+    }
 }
