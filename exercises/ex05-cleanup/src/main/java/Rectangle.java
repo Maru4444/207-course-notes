@@ -40,7 +40,8 @@ public class Rectangle {
      * Checks whether this rectangle has a strictly larger area than another rectangle.
      *
      * @param other the other rectangle to compare against
-     * @return {@code true} if this rectangle is larger than {@code other}, {@code false} otherwise
+     * @return {@code true} if this rectangle is larger than {@code other},
+     *     {@code false} otherwise
      */
     public boolean isLargerThan(Rectangle other) {
         return area() > other.area();
